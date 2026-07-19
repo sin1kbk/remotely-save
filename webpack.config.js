@@ -30,6 +30,14 @@ module.exports = {
     libraryTarget: "commonjs",
   },
   plugins: [
+    // map "node:xxx" scheme imports (e.g. clean-stack -> node:url) onto the
+    // bare specifiers so the resolve.fallback table below can handle them
+    new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+      resource.request = resource.request.replace(/^node:/, "");
+    }),
+    // Obsidian loads plugins from the single main.js only; async chunks
+    // (e.g. @aws-sdk dynamic imports) would 404 at runtime, so inline them
+    new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 }),
     new webpack.DefinePlugin({
       "global.DEFAULT_DROPBOX_APP_KEY": `"${DEFAULT_DROPBOX_APP_KEY}"`,
       "global.DEFAULT_ONEDRIVE_CLIENT_ID": `"${DEFAULT_ONEDRIVE_CLIENT_ID}"`,
